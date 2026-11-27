@@ -1,0 +1,4 @@
+/// cecha Cell
+trait Cell {
+
+}
