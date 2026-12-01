@@ -4,7 +4,13 @@ Biblioteka i aplikacja terminalowa do symulacji automatów komórkowych w Ruści
 
 ## Stan projektu
 
-Pakiet Cargo zawiera szkielet biblioteki i aplikacji. W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
+Biblioteka udostępnia cechy `Cell` i `Rule` oraz sąsiedztwa Moore’a i von Neumanna. Można utworzyć siatkę, odczytać i zmienić jej komórki. Bezpośredni dostęp poza siatką zwraca `Error::OutOfBounds`.
+
+Siatka oblicza następne pokolenie z użyciem podanej reguły. Stany sąsiadów pochodzą z poprzedniego pokolenia. W trybie `Dead` sąsiad spoza siatki ma stan domyślny, a w trybie `Wrap` jego współrzędne zawijają się na przeciwną krawędź.
+
+W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
+
+W [liście wymagań](WYMAGANIA.md) odhaczamy wykonane i sprawdzone punkty z polecenia.
 
 ## Struktura projektu
 

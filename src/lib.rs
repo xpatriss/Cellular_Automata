@@ -1,4 +1,7 @@
-/// deklaracje modułów biblioteki
+//! Biblioteka do symulacji automatów komórkowych.
+
+extern crate core;
+
 pub mod cell;
 pub mod rule;
 mod grid;
