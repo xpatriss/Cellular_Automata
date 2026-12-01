@@ -4,7 +4,7 @@ use crate::rule::Neighbourhood;
 use crate::rule::Rule;
 
 /// Przechowuje komórki prostokątnej siatki w kolejności wierszy.
-struct Grid<C: Cell> {
+pub struct Grid<C: Cell> {
     width: usize,
     height: usize,
     cells: Vec<C>,
@@ -84,21 +84,34 @@ impl<C: Cell> Grid<C> {
         for (dx, dy) in offsets {
             let neighbour_x = x as isize + dx;
             let neighbour_y = y as isize + dy;
-            if ((neighbour_x < self.width as isize && neighbour_x >= 0) && (neighbour_y < self.height as isize && neighbour_y >= 0)) {
+            if neighbour_x < self.width as isize && neighbour_x >= 0 && neighbour_y < self.height as isize && neighbour_y >= 0 {
                 neighbours.push(&self.cells[neighbour_x as usize + neighbour_y as usize * self.width])
             }
             else {
                 neighbours.push(match self.edge_mode {
-                    EdgeMode::Dead => &outside,
+                    EdgeMode::Dead => outside,
                     EdgeMode::Wrap => {
                         let wrapped_x = (neighbour_x).rem_euclid(self.width as isize) as usize;
                         let wrapped_y = (neighbour_y).rem_euclid(self.height as isize) as usize;
-                        (&self.cells[wrapped_x + wrapped_y * self.width])
+                        &self.cells[wrapped_x + wrapped_y * self.width]
                     }
                 })
             }
         }
         neighbours
+    }
+}
+
+/// Wypisuje siatkę stanów (jedna linia znaków na wiersz).
+impl<C: Cell> std::fmt::Display for Grid<C> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for y in 0..self.height {
+            for x in 0..self.width {
+                write!(f, "{}", self.cells[x + y * self.width].to_char())?;
+            }
+            writeln!(f)?;
+        }
+        Ok(())
     }
 }
 

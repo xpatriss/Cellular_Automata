@@ -10,6 +10,10 @@ Konstruktor siatki zwraca `Error::GridTooLarge`, jeśli wymiary lub liczba komó
 
 Siatka oblicza następne pokolenie z użyciem podanej reguły. Stany sąsiadów pochodzą z poprzedniego pokolenia. W trybie `Dead` sąsiad spoza siatki ma stan domyślny, a w trybie `Wrap` jego współrzędne zawijają się na przeciwną krawędź.
 
+Siatka implementuje `Display`. Każdy wiersz planszy jest zapisywany jako ciąg znaków odpowiadających stanom komórek.
+
+Generyczny typ `Simulation` przechowuje siatkę, regułę i licznik pokoleń.
+
 W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
 
 
