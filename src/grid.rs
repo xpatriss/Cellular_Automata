@@ -13,8 +13,29 @@ struct Grid<C: Cell> {
 
 impl<C: Cell> Grid<C> {
     /// Tworzy siatkę o podanych wymiarach, wypełnioną domyślnym stanem komórek.
-    fn new(width: usize, height: usize, edge_mode: EdgeMode) -> Grid<C> {
-        Grid {width, height, cells: vec![C::default(); width * height], edge_mode}
+    ///
+    /// Zwraca `Error::GridTooLarge`, jeśli podane wymiary przekraczają zakres
+    /// lub nie można zarezerwować pamięci dla wszystkich komórek.
+    fn new(width: usize, height: usize, edge_mode: EdgeMode) -> Result<Self, Error> {
+        if width > isize::MAX as usize || height > isize::MAX as usize {
+            return Err(Error::GridTooLarge(width, height));
+        }
+        let cell_count = match width.checked_mul(height) {
+            Some(x) => x,
+            None => return Err(Error::GridTooLarge(width, height))
+        };
+        let mut cells = Vec::new();
+        cells
+            .try_reserve_exact(cell_count)
+            .map_err(|_| Error::GridTooLarge(width, height))?;
+        cells.resize_with(cell_count, C::default);
+
+        Ok(Self {
+            width,
+            height,
+            cells,
+            edge_mode,
+        })
     }
 
     /// Zwraca referencję do komórki lub `Error::OutOfBounds(x, y)` dla współrzędnych
@@ -56,50 +77,26 @@ impl<C: Cell> Grid<C> {
         Ok(())
     }
 
-    /// Zwraca referencję do sąsiada lub None jeśli znajduje się poza siatką.
-    fn get_neighbour(&self, neighbour_x: Option<usize>, neighbour_y: Option<usize>) -> Option<&C> {
-        match (neighbour_x, neighbour_y) {
-            (Some(neighbour_x), Some(neighbour_y)) => {
-                // komórka z siatki
-                if (neighbour_x < self.width && neighbour_y < self.height) {
-                    Some(&self.cells[neighbour_x + neighbour_y * self.width])
-                }
-                // komórka spoza siatki
-                else {
-                    None
-                }
-            }
-            // komórka spoza siatki
-            _ => {
-                None
-            }
-        }
-
-    }
-
     /// Zwraca listę stanów wszystkich sąsiadów danej komórki zgodnie z EdgeMode.
     fn neighbours<'a>(&'a self, x: usize, y: usize, neighbourhood: &Neighbourhood, outside: &'a C) -> Vec<&'a C> {
         let offsets = neighbourhood.offsets();
         let mut neighbours = Vec::new();
         for (dx, dy) in offsets {
-            let neighbour_x = x.checked_add_signed(dx);
-            let neighbour_y = y.checked_add_signed(dy);
-            let neighbour = self.get_neighbour(neighbour_x, neighbour_y);
-            neighbours.push(match neighbour {
-                // komórka z siatki
-                Some(neighbour) => neighbour,
-                // komórka spoza siatki
-                None => {
-                    match self.edge_mode {
-                        EdgeMode::Dead => &outside,
-                        EdgeMode::Wrap => {
-                            let wrapped_x = (x as isize + dx).rem_euclid(self.width as isize) as usize;
-                            let wrapped_y = (y as isize + dy).rem_euclid(self.height as isize) as usize;
-                            (&self.cells[wrapped_x + wrapped_y * self.width])
-                        }
+            let neighbour_x = x as isize + dx;
+            let neighbour_y = y as isize + dy;
+            if ((neighbour_x < self.width as isize && neighbour_x >= 0) && (neighbour_y < self.height as isize && neighbour_y >= 0)) {
+                neighbours.push(&self.cells[neighbour_x as usize + neighbour_y as usize * self.width])
+            }
+            else {
+                neighbours.push(match self.edge_mode {
+                    EdgeMode::Dead => &outside,
+                    EdgeMode::Wrap => {
+                        let wrapped_x = (neighbour_x).rem_euclid(self.width as isize) as usize;
+                        let wrapped_y = (neighbour_y).rem_euclid(self.height as isize) as usize;
+                        (&self.cells[wrapped_x + wrapped_y * self.width])
                     }
-                }
-            })
+                })
+            }
         }
         neighbours
     }

@@ -6,6 +6,8 @@ Biblioteka i aplikacja terminalowa do symulacji automatów komórkowych w Ruści
 
 Biblioteka udostępnia cechy `Cell` i `Rule` oraz sąsiedztwa Moore’a i von Neumanna. Można utworzyć siatkę, odczytać i zmienić jej komórki. Bezpośredni dostęp poza siatką zwraca `Error::OutOfBounds`.
 
+Konstruktor siatki zwraca `Error::GridTooLarge`, jeśli wymiary lub liczba komórek przekraczają obsługiwany zakres albo nie można zarezerwować pamięci.
+
 Siatka oblicza następne pokolenie z użyciem podanej reguły. Stany sąsiadów pochodzą z poprzedniego pokolenia. W trybie `Dead` sąsiad spoza siatki ma stan domyślny, a w trybie `Wrap` jego współrzędne zawijają się na przeciwną krawędź.
 
 W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
