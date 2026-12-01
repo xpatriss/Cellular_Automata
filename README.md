@@ -12,7 +12,6 @@ Siatka oblicza następne pokolenie z użyciem podanej reguły. Stany sąsiadów 
 
 W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
 
-W [liście wymagań](WYMAGANIA.md) odhaczamy wykonane i sprawdzone punkty z polecenia.
 
 ## Struktura projektu
 
