@@ -1,3 +1,5 @@
+//! Prostokątna siatka, tryby krawędzi i obliczanie pokoleń.
+
 use crate::error::Error;
 use crate::cell::Cell;
 use crate::rule::Neighbourhood;
@@ -16,7 +18,7 @@ impl<C: Cell> Grid<C> {
     ///
     /// Zwraca `Error::GridTooLarge`, jeśli podane wymiary przekraczają zakres
     /// lub nie można zarezerwować pamięci dla wszystkich komórek.
-    fn new(width: usize, height: usize, edge_mode: EdgeMode) -> Result<Self, Error> {
+    pub fn new(width: usize, height: usize, edge_mode: EdgeMode) -> Result<Self, Error> {
         if width > isize::MAX as usize || height > isize::MAX as usize {
             return Err(Error::GridTooLarge(width, height));
         }
@@ -40,7 +42,7 @@ impl<C: Cell> Grid<C> {
 
     /// Zwraca referencję do komórki lub `Error::OutOfBounds(x, y)` dla współrzędnych
     /// spoza siatki.
-    fn get_cell(&self, x: usize, y: usize) -> Result<&C, Error> {
+    pub fn get_cell(&self, x: usize, y: usize) -> Result<&C, Error> {
         if x >= self.width || y >= self.height {
             Err(Error::OutOfBounds(x, y))
         }
@@ -51,7 +53,7 @@ impl<C: Cell> Grid<C> {
 
     /// Zwraca mutowalną referencję do komórki lub `Error::OutOfBounds(x, y)` dla
     /// współrzędnych spoza siatki.
-    fn get_cell_mut(&mut self, x: usize, y: usize) -> Result<&mut C, Error> {
+    pub fn get_cell_mut(&mut self, x: usize, y: usize) -> Result<&mut C, Error> {
         if x >= self.width || y >= self.height {
             Err(Error::OutOfBounds(x, y))
         }
@@ -60,8 +62,8 @@ impl<C: Cell> Grid<C> {
         }
     }
 
-    /// Oblicza jedno pokolenie z użyciem 'Rule', aktualizuje grid.
-    fn step(&mut self, rule: &impl Rule<C>) -> Result<(), Error> {
+    /// Oblicza jedno pokolenie z użyciem 'Rule', zastępuje siatkę następnym pokoleniem.
+    pub(crate) fn step(&mut self, rule: &impl Rule<C>) -> Result<(), Error> {
         let mut new_cells = Vec::new();
         let neighbourhood = rule.neighbourhood();
         let outside = C::default();
@@ -84,7 +86,8 @@ impl<C: Cell> Grid<C> {
         for (dx, dy) in offsets {
             let neighbour_x = x as isize + dx;
             let neighbour_y = y as isize + dy;
-            if neighbour_x < self.width as isize && neighbour_x >= 0 && neighbour_y < self.height as isize && neighbour_y >= 0 {
+            if (0..self.width as isize).contains(&neighbour_x)
+                && (0..self.height as isize).contains(&neighbour_y){
                 neighbours.push(&self.cells[neighbour_x as usize + neighbour_y as usize * self.width])
             }
             else {
@@ -99,6 +102,28 @@ impl<C: Cell> Grid<C> {
             }
         }
         neighbours
+    }
+
+    /// Wkleja siatkę 'pattern' do obecnej siatki, punkt (0, 0) z 'pattern' zostaje wklejony
+    /// w miejsce (x, y) w self.
+    pub(crate) fn paste(&mut self, pattern: &Self, x: usize, y: usize) -> Result<(), Error> {
+        let end_x = match x.checked_add(pattern.width) {
+            Some(end) => end,
+            None => return Err(Error::PatternDoesNotFit(x, y)),
+        };
+        let end_y = match y.checked_add(pattern.height) {
+            Some(end) => end,
+            None => return Err(Error::PatternDoesNotFit(x, y)),
+        };
+        if end_x > self.width || end_y > self.height {
+            return Err(Error::PatternDoesNotFit(x, y));
+        }
+        for dy in 0..pattern.height {
+            for dx in 0..pattern.width {
+                *self.get_cell_mut(x + dx, y + dy)? = pattern.get_cell(dx, dy)?.clone();
+            }
+        }
+        Ok(())
     }
 }
 
@@ -116,9 +141,95 @@ impl<C: Cell> std::fmt::Display for Grid<C> {
 }
 
 /// Określa sposób odczytu sąsiadów poza krawędzią siatki.
-enum EdgeMode {
+pub enum EdgeMode {
     /// Używa domyślnego stanu komórki poza siatką.
     Dead,
     /// Zawija współrzędne na przeciwną krawędź siatki - siatka jest torusem.
     Wrap
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::automata::game_of_life::LifeCell;
+    use crate::pattern::parse_pattern;
+
+    fn new_grid(width: usize, height: usize, mode: EdgeMode) -> Grid<LifeCell> {
+        let Ok(grid) = Grid::new(width, height, mode) else {
+            panic!("Oczekiwano poprawnej siatki");
+        };
+        grid
+    }
+
+    fn life_pattern(text: &str) -> Grid<LifeCell> {
+        let Ok(pattern) = parse_pattern(text) else {
+            panic!("Oczekiwano poprawnego wzorca");
+        };
+        pattern
+    }
+
+    #[test]
+    fn creates_and_displays_default_cells() {
+        let grid = new_grid(3, 2, EdgeMode::Dead);
+        assert_eq!((grid.width, grid.height), (3, 2));
+        assert_eq!(format!("{grid}"), "...\n...\n");
+    }
+
+    #[test]
+    fn reads_updates_and_checks_coordinates() {
+        let mut grid = new_grid(3, 2, EdgeMode::Wrap);
+        let Ok(cell) = grid.get_cell_mut(2, 1) else {
+            panic!("Oczekiwano komórki wewnątrz siatki");
+        };
+        *cell = LifeCell::Live;
+
+        assert!(matches!(grid.get_cell(2, 1), Ok(LifeCell::Live)));
+        assert!(matches!(grid.get_cell(3, 0), Err(Error::OutOfBounds(3, 0))));
+        assert!(matches!(grid.get_cell_mut(0, 2), Err(Error::OutOfBounds(0, 2))));
+    }
+
+    #[test]
+    fn rejects_oversized_dimensions_cell_count_and_capacity() {
+        let signed_max = isize::MAX as usize;
+        for (width, height) in [(usize::MAX, 1), (1, usize::MAX), (signed_max, 3), (signed_max, 2)] {
+            let result = Grid::<LifeCell>::new(width, height, EdgeMode::Dead);
+            assert!(matches!(result, Err(Error::GridTooLarge(w, h)) if (w, h) == (width, height)));
+        }
+    }
+
+    #[test]
+    fn collects_neighbours_in_both_edge_modes() {
+        let pattern = life_pattern(".##\n#..");
+        let outside = LifeCell::default();
+        for (mode, expected) in [(EdgeMode::Dead, "..##"), (EdgeMode::Wrap, "####")] {
+            let mut grid = new_grid(3, 2, mode);
+            assert!(grid.paste(&pattern, 0, 0).is_ok());
+
+            let neighbours = grid.neighbours(0, 0, &Neighbourhood::VonNeumann, &outside);
+            let symbols: String = neighbours.iter().map(|cell| cell.to_char()).collect();
+            assert_eq!(symbols, expected);
+        }
+    }
+
+    #[test]
+    fn pastes_all_cells_at_the_right_and_bottom_edge() {
+        let mut grid = life_pattern("#....\n.....\n.....\n....#\n.....");
+        let pattern = life_pattern("#.\n.#");
+        assert!(grid.paste(&pattern, 3, 3).is_ok());
+        assert_eq!(format!("{grid}"), "#....\n.....\n.....\n...#.\n....#\n");
+        assert_eq!(format!("{pattern}"), "#.\n.#\n");
+    }
+
+    #[test]
+    fn rejects_placement_before_writing_any_cells() {
+        let mut grid = new_grid(5, 5, EdgeMode::Dead);
+        let pattern = life_pattern("#.\n.#");
+        let before = format!("{grid}");
+
+        for (x, y) in [(4, 3), (3, 4), (usize::MAX, 0), (0, usize::MAX)] {
+            let result = grid.paste(&pattern, x, y);
+            assert!(matches!(result, Err(Error::PatternDoesNotFit(a, b)) if (a, b) == (x, y)));
+            assert_eq!(format!("{grid}"), before);
+        }
+    }
 }

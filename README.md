@@ -1,6 +1,6 @@
 # Cellular Automata
 
-Biblioteka i aplikacja terminalowa do symulacji automatów komórkowych w Ruście. Planowane automaty to Gra w życie Conwaya, Brian’s Brain i mrówka Langtona.
+Biblioteka i aplikacja terminalowa do symulacji automatów komórkowych w Ruście.
 
 ## Stan projektu
 
@@ -14,6 +14,12 @@ Siatka implementuje `Display`. Każdy wiersz planszy jest zapisywany jako ciąg 
 
 Generyczny typ `Simulation` przechowuje siatkę, regułę i licznik pokoleń.
 
+Biblioteka implementuje Grę w życie Conwaya i Brian’s Brain z sąsiedztwem Moore’a oraz mrówkę Langtona z sąsiedztwem von Neumanna.
+
+Parser zamienia tekst wzorca na prostokątną siatkę. Zwraca błąd dla pustego wzorca, wierszy o różnej długości oraz nieznanego znaku z numerem wiersza i kolumny.
+
+Wzorzec można wkleić do większej siatki we wskazanym miejscu. Jeśli nie mieści się w całości, operacja zwraca `Error::PatternDoesNotFit` przed zapisem komórek.
+
 W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
 
 
@@ -25,16 +31,18 @@ W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do po
 | `src/main.rs` | Argumenty wiersza poleceń, główna pętla i wyświetlanie kolejnych pokoleń. |
 | `src/cell.rs` | Cecha `Cell` opisująca stan komórki i jego zapis znakowy. |
 | `src/rule.rs` | Cecha `Rule` i enum `Neighbourhood`. |
-| `src/grid.rs` | Siatka, tryby krawędzi, obliczanie pokolenia i formatowanie planszy. |
+| `src/grid.rs` | Siatka, tryby krawędzi, obliczanie pokoleń, formatowanie planszy i wklejanie wzorców. |
 | `src/simulation.rs` | Stan symulacji, wybrana reguła i licznik pokoleń. |
-| `src/pattern.rs` | Odczyt i wklejanie wzorców. |
+| `src/pattern.rs` | Parsowanie tekstowych wzorców. |
 | `src/error.rs` | Typ błędów zwracanych przez bibliotekę. |
 
-Implementacje trzech automatów trafią do `src/automata/`. Każdy moduł będzie zawierał typ komórki i regułę danego automatu.
+Implementacje trzech automatów znajdują się w `src/automata/`. Każdy moduł zawiera typ komórki i regułę danego automatu.
 
-## Sprawdzenie kompilacji
+## Kompilacja i testy
 
-W katalogu `projekt1` możesz sprawdzić kompilację poleceniem `cargo check`.
+W katalogu `projekt1` sprawdź kompilację poleceniem `cargo check`, a testy uruchom poleceniem `cargo test`.
+
+Testy biblioteki sprawdzają reguły trzech automatów, oba tryby krawędzi, błędy siatki i parsera, formatowanie i wklejanie planszy. Test blinkera łączy odczyt wzorca, wklejanie i obliczanie dwóch pokoleń.
 
 ## Do uzupełnienia przed oddaniem
 

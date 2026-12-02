@@ -1,3 +1,5 @@
+//! Reguły zmiany stanów i rodzaje sąsiedztwa.
+
 use crate::cell::Cell;
 
 /// Określa rodzaj sąsiedztwa.
@@ -24,7 +26,28 @@ pub trait Rule<C: Cell> {
     /// Oblicza kolejny stan komórki na podstawie jej aktualnego stanu i stanów jej sąsiadów.
     ///
     /// `neighbours` zawiera stany w kolejności przesunięć zwracanych przez
-    /// `Neighbourhood::offsets` dla sąsiedztwa tej reguły, tzn. w kolejności rosnącego x sąsiada,
-    ///  a dla tego samego x w kolejności rosnącego dy.
+    /// `Neighbourhood::offsets` dla sąsiedztwa tej reguły, tzn. w kolejności rosnącego dx sąsiada,
+    ///  a przy równym dx w kolejności rosnącego dy.
     fn next_state(&self, cell: &C, neighbours: &[&C]) -> C;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Neighbourhood;
+
+    #[test]
+    fn von_neumann_offsets_are_ordered() {
+        assert_eq!(
+            Neighbourhood::VonNeumann.offsets(),
+            [(-1, 0), (0, -1), (0, 1), (1, 0)]
+        );
+    }
+
+    #[test]
+    fn moore_offsets_are_ordered() {
+        assert_eq!(
+            Neighbourhood::Moore.offsets(),
+            [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+        );
+    }
 }
