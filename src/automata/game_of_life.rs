@@ -2,9 +2,10 @@
 
 use crate::cell::Cell;
 use crate::rule::{Neighbourhood, Rule};
+use crate::{BoardOptions, Error, Simulation};
 
 #[derive(Clone, PartialEq, Default)]
-pub(crate) enum LifeCell {
+pub enum LifeCell {
     #[default]
     Dead,
     Live
@@ -26,7 +27,16 @@ impl Cell for LifeCell {
     }
 }
 
-pub(crate) struct LifeRule;
+pub struct LifeRule;
+
+/// Rozpoczyna symulację Gry w życie Conwaya.
+pub fn start(options: &BoardOptions<'_>) -> Result<Simulation<LifeCell, LifeRule>, Error> {
+    Simulation::prepare(options, LifeRule, |grid| {
+        grid.fill_randomly(|value| {
+            if value % 4 == 0 { LifeCell::Live } else { LifeCell::Dead }
+        });
+    })
+}
 
 impl Rule<LifeCell> for LifeRule {
     fn neighbourhood(&self) -> Neighbourhood {

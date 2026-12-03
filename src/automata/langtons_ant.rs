@@ -2,9 +2,10 @@
 
 use crate::cell::Cell;
 use crate::rule::{Neighbourhood, Rule};
+use crate::{BoardOptions, Error, Simulation};
 
 #[derive(Clone, PartialEq, Default)]
-pub(crate) enum AntCell {
+pub enum AntCell {
     #[default]
     White,
     Black,
@@ -49,7 +50,22 @@ impl Cell for AntCell {
     }
 }
 
-struct AntRule;
+pub struct AntRule;
+
+/// Rozpoczyna symulację mrówki Langtona.
+pub fn start(options: &BoardOptions<'_>) -> Result<Simulation<AntCell, AntRule>, Error> {
+    Simulation::prepare(options, AntRule, |grid| {
+        grid.fill_randomly(|value| {
+            if value % 2 == 0 { AntCell::White } else { AntCell::Black }
+        });
+        if let Some(cell) = grid.random_cell_mut() {
+            *cell = match cell {
+                AntCell::Black => AntCell::BlackUp,
+                _ => AntCell::WhiteUp,
+            };
+        }
+    })
+}
 
 impl Rule<AntCell> for AntRule {
     fn neighbourhood(&self) -> Neighbourhood {

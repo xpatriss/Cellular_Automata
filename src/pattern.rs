@@ -3,6 +3,13 @@
 use crate::cell::Cell;
 use crate::error::Error;
 use crate::grid::{EdgeMode, Grid};
+use std::{fs, path::Path};
+
+/// Wczytuje wzorzec z pliku i zamienia jego tekst na siatkę.
+pub fn load_pattern<C: Cell>(path: &Path) -> Result<Grid<C>, Error> {
+    let text = fs::read_to_string(path)?;
+    parse_pattern(&text)
+}
 
 /// Tworzy siatkę z tekstu wzorca, odczytując po jednym znaku na komórkę, zgłasza bład dla
 /// nieznanego symbolu.
@@ -53,6 +60,29 @@ fn pattern_dimensions(text: &str) -> Result<(usize, usize), Error> {
 mod tests {
     use super::*;
     use crate::automata::game_of_life::LifeCell;
+    use std::io::ErrorKind;
+
+    #[test]
+    fn loads_a_pattern_from_a_file() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("pliki wzorców")
+            .join("life_blinker.txt");
+        let Ok(grid) = load_pattern::<LifeCell>(&path) else {
+            panic!("Oczekiwano poprawnego pliku wzorca");
+        };
+        assert_eq!(format!("{grid}"), "...\n###\n...\n");
+    }
+
+    #[test]
+    fn reports_io_error_for_a_missing_pattern_file() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("pliki wzorców")
+            .join("missing_pattern_for_test.txt");
+        let result = load_pattern::<LifeCell>(&path);
+        assert!(
+            matches!(result, Err(Error::IoError(source)) if source.kind() == ErrorKind::NotFound)
+        );
+    }
 
     #[test]
     fn parses_rectangular_patterns_with_lf_or_crlf() {

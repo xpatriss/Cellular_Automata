@@ -4,6 +4,7 @@ use crate::error::Error;
 use crate::cell::Cell;
 use crate::rule::Neighbourhood;
 use crate::rule::Rule;
+use std::hash::{BuildHasher, RandomState};
 
 /// Przechowuje komórki prostokątnej siatki w kolejności wierszy.
 pub struct Grid<C: Cell> {
@@ -63,7 +64,7 @@ impl<C: Cell> Grid<C> {
     }
 
     /// Oblicza jedno pokolenie z użyciem 'Rule', zastępuje siatkę następnym pokoleniem.
-    pub(crate) fn step(&mut self, rule: &impl Rule<C>) -> Result<(), Error> {
+    pub fn step(&mut self, rule: &impl Rule<C>) -> Result<(), Error> {
         let mut new_cells = Vec::new();
         let neighbourhood = rule.neighbourhood();
         let outside = C::default();
@@ -77,6 +78,27 @@ impl<C: Cell> Grid<C> {
         }
         self.cells = new_cells;
         Ok(())
+    }
+
+    /// Wkleja wzorzec na środku siatki.
+    pub(crate) fn paste_centered(&mut self, pattern: &Self) -> Result<(), Error> {
+        let x = self.width.saturating_sub(pattern.width) / 2;
+        let y = self.height.saturating_sub(pattern.height) / 2;
+        self.paste(pattern, x, y)
+    }
+
+    /// Wypełnia siatkę stanami wybranymi na podstawie losowych liczb.
+    pub(crate) fn fill_randomly(&mut self, sample: impl Fn(u64) -> C) {
+        let random = RandomState::new();
+        for (index, cell) in self.cells.iter_mut().enumerate() {
+            *cell = sample(random.hash_one(index));
+        }
+    }
+
+    /// Zwraca mutowalną referencję do losowo wybranej komórki.
+    pub(crate) fn random_cell_mut(&mut self) -> Option<&mut C> {
+        let index = (RandomState::new().hash_one(0) as usize).checked_rem(self.cells.len())?;
+        self.cells.get_mut(index)
     }
 
     /// Zwraca listę stanów wszystkich sąsiadów danej komórki zgodnie z EdgeMode.
@@ -141,6 +163,7 @@ impl<C: Cell> std::fmt::Display for Grid<C> {
 }
 
 /// Określa sposób odczytu sąsiadów poza krawędzią siatki.
+#[derive(Clone, Copy)]
 pub enum EdgeMode {
     /// Używa domyślnego stanu komórki poza siatką.
     Dead,

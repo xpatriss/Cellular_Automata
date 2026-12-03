@@ -1,50 +1,60 @@
 # Cellular Automata
 
-Biblioteka i aplikacja terminalowa do symulacji automatów komórkowych w Ruście.
+Biblioteka i aplikacja terminalowa w Ruście do symulacji Gry w życie Conwaya, automatu Brian’s Brain i mrówki Langtona. Wszystkie komórki wyznaczają swój nowy stan na podstawie poprzedniego pokolenia.
 
-## Stan projektu
+## Uruchomienie
 
-Biblioteka udostępnia cechy `Cell` i `Rule` oraz sąsiedztwa Moore’a i von Neumanna. Można utworzyć siatkę, odczytać i zmienić jej komórki. Bezpośredni dostęp poza siatką zwraca `Error::OutOfBounds`.
+W katalogu projektu uruchom `cargo run -- --help`, żeby wyświetlić dostępne opcje. Poniższe polecenie wykonuje dwa kroki Gry w życie na planszy 5 × 5 z blinkerem na środku.
 
-Konstruktor siatki zwraca `Error::GridTooLarge`, jeśli wymiary lub liczba komórek przekraczają obsługiwany zakres albo nie można zarezerwować pamięci.
+```powershell
+cargo run -- --rule life --pattern "pliki wzorców/life_blinker.txt" --width 5 --height 5 --edge dead --steps 2 --delay-ms 300
+```
 
-Siatka oblicza następne pokolenie z użyciem podanej reguły. Stany sąsiadów pochodzą z poprzedniego pokolenia. W trybie `Dead` sąsiad spoza siatki ma stan domyślny, a w trybie `Wrap` jego współrzędne zawijają się na przeciwną krawędź.
+| Opcja | Znaczenie | Wartość domyślna |
+| --- | --- | --- |
+| `--rule` | `life` dla Gry w życie, `brain` dla Brian’s Brain, `ant` dla mrówki Langtona. | `life` |
+| `--pattern` | Ścieżka do pliku tekstowego ze wzorcem wyśrodkowanym na planszy. | Losowa plansza startowa |
+| `--width` | Szerokość planszy w komórkach. | `40` |
+| `--height` | Wysokość planszy w komórkach. | `20` |
+| `--edge` | `dead` używa stanu domyślnego poza planszą, a `wrap` łączy przeciwległe krawędzie. | `dead` |
+| `--steps` | Liczba przejść do następnego pokolenia. Wartość `0` pokazuje tylko planszę startową. | `100` |
+| `--delay-ms` | Czas między klatkami w milisekundach. | `100` |
 
-Siatka implementuje `Display`. Każdy wiersz planszy jest zapisywany jako ciąg znaków odpowiadających stanom komórek.
+Program wyświetla planszę startową jako pokolenie 0, a potem wynik każdego kroku. W interaktywnym terminalu czyści ekran przed każdą klatką.
 
-Generyczny typ `Simulation` przechowuje siatkę, regułę i licznik pokoleń.
+## Wzorce
 
-Biblioteka implementuje Grę w życie Conwaya i Brian’s Brain z sąsiedztwem Moore’a oraz mrówkę Langtona z sąsiedztwem von Neumanna.
+Plik wzorca zawiera po jednym wierszu planszy w każdej linii i po jednym znaku na komórkę. Wiersze muszą mieć tę samą długość. Przykładowe pliki znajdują się w katalogu [`pliki wzorców`](pliki%20wzorc%C3%B3w/).
 
-Parser zamienia tekst wzorca na prostokątną siatkę. Zwraca błąd dla pustego wzorca, wierszy o różnej długości oraz nieznanego znaku z numerem wiersza i kolumny.
-
-Wzorzec można wkleić do większej siatki we wskazanym miejscu. Jeśli nie mieści się w całości, operacja zwraca `Error::PatternDoesNotFit` przed zapisem komórek.
-
-W katalogu `pliki wzorców/` są przykładowe plansze startowe dołączone do polecenia.
-
+| Automat | Znaki stanów |
+| --- | --- |
+| Gra w życie | `.` oznacza komórkę martwą, `#` żywą. |
+| Brian’s Brain | `.` oznacza komórkę wyłączoną, `#` włączoną, `o` umierającą. |
+| Mrówka Langtona | `.` i `#` oznaczają białe i czarne pole bez mrówki. `^`, `>`, `v`, `<` oznaczają mrówkę na białym polu skierowaną kolejno w górę, w prawo, w dół i w lewo. Na czarnym polu odpowiadają im `w`, `d`, `s`, `a`. |
 
 ## Struktura projektu
 
-| Plik | Odpowiedzialność |
+| Plik lub katalog | Odpowiedzialność |
 | --- | --- |
-| `src/lib.rs` | Deklaracje modułów biblioteki. |
-| `src/main.rs` | Argumenty wiersza poleceń, główna pętla i wyświetlanie kolejnych pokoleń. |
-| `src/cell.rs` | Cecha `Cell` opisująca stan komórki i jego zapis znakowy. |
-| `src/rule.rs` | Cecha `Rule` i enum `Neighbourhood`. |
-| `src/grid.rs` | Siatka, tryby krawędzi, obliczanie pokoleń, formatowanie planszy i wklejanie wzorców. |
-| `src/simulation.rs` | Stan symulacji, wybrana reguła i licznik pokoleń. |
-| `src/pattern.rs` | Parsowanie tekstowych wzorców. |
-| `src/error.rs` | Typ błędów zwracanych przez bibliotekę. |
-
-Implementacje trzech automatów znajdują się w `src/automata/`. Każdy moduł zawiera typ komórki i regułę danego automatu.
+| `src/lib.rs` | Deklaruje moduły biblioteki i udostępnia jej publiczne typy. |
+| `src/cell.rs`, `src/rule.rs` | Definiują cechy `Cell` i `Rule` oraz sąsiedztwa Moore’a i von Neumanna. |
+| `src/grid.rs` | Przechowuje komórki, obsługuje krawędzie, oblicza następne pokolenie i formatuje planszę. |
+| `src/simulation.rs` | Przygotowuje planszę startową i przechowuje stan symulacji, regułę oraz numer pokolenia. |
+| `src/pattern.rs` | Odczytuje pliki wzorców i sprawdza poprawność ich zawartości. |
+| `src/automata/` | Zawiera osobny moduł z typem komórki i regułą każdego automatu. |
+| `src/error.rs` | Definiuje typ błędów biblioteki i ich komunikaty za pomocą `thiserror`. |
+| `src/main.rs` | Parsuje argumenty, uruchamia symulację i wyświetla kolejne pokolenia w terminalu. |
+| `tests/cli.rs` | Sprawdza działanie aplikacji przez uruchamianie jej z argumentami. |
 
 ## Kompilacja i testy
 
-W katalogu `projekt1` sprawdź kompilację poleceniem `cargo check`, a testy uruchom poleceniem `cargo test`.
+```powershell
+cargo build --locked
+cargo test --locked
+```
 
-Testy biblioteki sprawdzają reguły trzech automatów, oba tryby krawędzi, błędy siatki i parsera, formatowanie i wklejanie planszy. Test blinkera łączy odczyt wzorca, wklejanie i obliczanie dwóch pokoleń.
+Testy sprawdzają reguły wszystkich automatów, oba tryby krawędzi, odczyt i wklejanie wzorców, błędy biblioteki oraz działanie aplikacji z różnymi argumentami.
 
-## Do uzupełnienia przed oddaniem
+## Ulubiony moduł
 
-- Opis funkcjonalności wykraczających poza polecenie, jeśli powstaną.
-- Wybór ulubionego modułu i uzasadnienie.
+Moim ulubionym modułem jest moduł langtons_ant, ponieważ ma najciekawsze reguły aktualizowania populacji.

@@ -2,9 +2,10 @@
 
 use crate::cell::Cell;
 use crate::rule::{Neighbourhood, Rule};
+use crate::{BoardOptions, Error, Simulation};
 
 #[derive(Clone, PartialEq, Default)]
-pub(crate) enum BrainCell {
+pub enum BrainCell {
     #[default]
     Off,
     On,
@@ -28,7 +29,18 @@ impl Cell for BrainCell{
         }
     }
 }
-struct BrainRule;
+pub struct BrainRule;
+
+/// Rozpoczyna symulację automatu Brian’s Brain.
+pub fn start(options: &BoardOptions<'_>) -> Result<Simulation<BrainCell, BrainRule>, Error> {
+    Simulation::prepare(options, BrainRule, |grid| {
+        grid.fill_randomly(|value| match value % 4 {
+            0 => BrainCell::On,
+            1 => BrainCell::Dying,
+            _ => BrainCell::Off,
+        });
+    })
+}
 
 impl Rule<BrainCell> for BrainRule {
     fn neighbourhood(&self) -> Neighbourhood {

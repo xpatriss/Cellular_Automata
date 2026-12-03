@@ -10,6 +10,10 @@ mod pattern;
 mod error;
 pub mod automata;
 
+pub use error::Error;
+pub use grid::{EdgeMode, Grid};
+pub use simulation::{BoardOptions, Simulation};
+
 #[cfg(test)]
 mod tests {
     use crate::automata::game_of_life::{LifeCell, LifeRule};
