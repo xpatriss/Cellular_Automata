@@ -1,6 +1,6 @@
 //! Stany komórek i reguła automatu Brian’s Brain.
 
-use crate::cell::Cell;
+use crate::cell::{Cell, Colour};
 use crate::rule::{Neighbourhood, Rule};
 use crate::{BoardOptions, Error, Simulation};
 
@@ -26,6 +26,14 @@ impl Cell for BrainCell{
             BrainCell::Off => '.',
             BrainCell::On => '#',
             BrainCell::Dying => 'o'
+        }
+    }
+
+    fn colour(&self) -> Colour {
+        match self {
+            BrainCell::Off => Colour::Grey,
+            BrainCell::On => Colour::Cyan,
+            BrainCell::Dying => Colour::Yellow,
         }
     }
 }

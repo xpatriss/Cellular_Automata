@@ -1,12 +1,27 @@
 //! Wspólny interfejs komórek wszystkich automatów.
 
-/// Opisuje stan komórki i jego reprezentację znakową.
+/// Kolor symbolu komórki, zapisany jako kod koloru tekstu ANSI.
+#[repr(u8)]
+pub enum Colour {
+    Default = 39,
+    Grey = 90,
+    Green = 32,
+    Yellow = 33,
+    Cyan = 36,
+}
+
+/// Opisuje stan komórki i jego reprezentację w terminalu.
 pub trait Cell: Clone + PartialEq + Default {
     /// Odczytuje stan komórki ze znaku, zwracając None dla nieznanego symbolu.
     fn from_char(sign: char) -> Option<Self>;
 
     /// Zwraca znak odpowiadający stanowi komórki.
     fn to_char(&self) -> char;
+
+    /// Zwraca kolor symbolu odpowiadający stanowi komórki.
+    fn colour(&self) -> Colour {
+        Colour::Default
+    }
 }
 
 #[cfg(test)]

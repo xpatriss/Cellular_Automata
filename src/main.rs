@@ -146,14 +146,19 @@ fn run(args: &Args) -> Result<(), Error> {
 
 fn play<C: Cell, R: Rule<C>>(simulation: &mut Simulation<C, R>, args: &Args) -> Result<(), Error> {
     let mut output = io::stdout().lock();
-    let clear_terminal = output.is_terminal();
+    let interactive = output.is_terminal();
     let delay = Duration::from_millis(args.delay_ms);
     for step in 0..=args.steps {
-        if clear_terminal {
+        if interactive {
             write!(output, "\x1b[2J\x1b[H")?;
         }
         writeln!(output, "Pokolenie {}", simulation.generation())?;
-        write!(output, "{}", simulation.grid())?;
+        let grid = simulation.grid();
+        if interactive {
+            write!(output, "{grid:#}")?;
+        } else {
+            write!(output, "{grid}")?;
+        }
         output.flush()?;
         if step == args.steps {
             break;

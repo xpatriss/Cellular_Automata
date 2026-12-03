@@ -149,12 +149,18 @@ impl<C: Cell> Grid<C> {
     }
 }
 
-/// Wypisuje siatkę stanów (jedna linia znaków na wiersz).
+/// Wypisuje siatkę po jednym symbolu na komórkę. Format `{:#}` dodaje kolory ANSI.
 impl<C: Cell> std::fmt::Display for Grid<C> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         for y in 0..self.height {
             for x in 0..self.width {
-                write!(f, "{}", self.cells[x + y * self.width].to_char())?;
+                let cell = &self.cells[x + y * self.width];
+                let symbol = cell.to_char();
+                if f.alternate() {
+                    write!(f, "\x1b[{}m{symbol}\x1b[0m", cell.colour() as u8)?;
+                } else {
+                    write!(f, "{symbol}")?;
+                }
             }
             writeln!(f)?;
         }
@@ -174,7 +180,7 @@ pub enum EdgeMode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::automata::game_of_life::LifeCell;
+    use crate::automata::{brians_brain::BrainCell, game_of_life::LifeCell, langtons_ant::AntCell};
     use crate::pattern::parse_pattern;
 
     fn new_grid(width: usize, height: usize, mode: EdgeMode) -> Grid<LifeCell> {
@@ -196,6 +202,25 @@ mod tests {
         let grid = new_grid(3, 2, EdgeMode::Dead);
         assert_eq!((grid.width, grid.height), (3, 2));
         assert_eq!(format!("{grid}"), "...\n...\n");
+    }
+
+    #[test]
+    fn displays_colours_for_all_automata_in_alternate_format() -> Result<(), Error> {
+        let life = parse_pattern::<LifeCell>(".#")?;
+        let brain = parse_pattern::<BrainCell>(".#o")?;
+        let ant = parse_pattern::<AntCell>(".#^d")?;
+
+        assert_eq!(format!("{life:#}"), "\x1b[90m.\x1b[0m\x1b[32m#\x1b[0m\n");
+        assert_eq!(
+            format!("{brain:#}"),
+            "\x1b[90m.\x1b[0m\x1b[36m#\x1b[0m\x1b[33mo\x1b[0m\n"
+        );
+        assert_eq!(
+            format!("{ant:#}"),
+            "\x1b[90m.\x1b[0m\x1b[36m#\x1b[0m\x1b[33m^\x1b[0m\x1b[33md\x1b[0m\n"
+        );
+        assert_eq!(format!("{brain}"), ".#o\n");
+        Ok(())
     }
 
     #[test]

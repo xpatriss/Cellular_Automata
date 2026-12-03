@@ -22,6 +22,8 @@ cargo run -- --rule life --pattern "pliki wzorców/life_blinker.txt" --width 5 -
 
 Program wyświetla planszę startową jako pokolenie 0, a potem wynik każdego kroku. W interaktywnym terminalu czyści ekran przed każdą klatką.
 
+Dodatek `colour` domyślnie koloruje symbole w interaktywnym terminalu. Kolor każdego stanu określa biblioteka. Przy przekierowaniu wyjścia program wypisuje planszę jako zwykły tekst.
+
 ## Wzorce
 
 Plik wzorca zawiera po jednym wierszu planszy w każdej linii i po jednym znaku na komórkę. Wiersze muszą mieć tę samą długość. Przykładowe pliki znajdują się w katalogu [`pliki wzorców`](pliki%20wzorc%C3%B3w/).

@@ -1,6 +1,6 @@
 //! Stany pól i reguła mrówki Langtona.
 
-use crate::cell::Cell;
+use crate::cell::{Cell, Colour};
 use crate::rule::{Neighbourhood, Rule};
 use crate::{BoardOptions, Error, Simulation};
 
@@ -46,6 +46,14 @@ impl Cell for AntCell {
             AntCell::BlackRight => 'd',
             AntCell::BlackDown => 's',
             AntCell::BlackLeft => 'a'
+        }
+    }
+
+    fn colour(&self) -> Colour {
+        match self {
+            AntCell::White => Colour::Grey,
+            AntCell::Black => Colour::Cyan,
+            _ => Colour::Yellow,
         }
     }
 }

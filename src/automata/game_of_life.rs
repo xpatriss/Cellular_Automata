@@ -1,6 +1,6 @@
 //! Stany komórek i reguła Gry w życie Conwaya.
 
-use crate::cell::Cell;
+use crate::cell::{Cell, Colour};
 use crate::rule::{Neighbourhood, Rule};
 use crate::{BoardOptions, Error, Simulation};
 
@@ -23,6 +23,13 @@ impl Cell for LifeCell {
         match self {
             LifeCell::Dead => '.',
             LifeCell::Live => '#'
+        }
+    }
+
+    fn colour(&self) -> Colour {
+        match self {
+            LifeCell::Dead => Colour::Grey,
+            LifeCell::Live => Colour::Green,
         }
     }
 }
